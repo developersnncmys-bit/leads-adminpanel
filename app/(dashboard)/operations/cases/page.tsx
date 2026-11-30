@@ -12,7 +12,7 @@ import { Search, Loader2, Download, ArrowLeft, ClipboardList, RefreshCw, Upload,
 import * as api from '@/lib/api';
 import type { OpsCase, CaseStatus } from '@/lib/types';
 import {
-  CASE_STATUS, OPS_SERVICES, SERVICE_TAB, statusInfo, rupees, thisMonth, monthLabel, pctTone, isAutoCompleteCase, CLOSED_NOT_DONE, columnsFor, columnLabel, tc, type CaseColumn,
+  CASE_STATUS, OPS_SERVICES, SERVICE_TAB, statusInfo, rupees, thisMonth, monthLabel, pctTone, isAutoCompleteCase, DONE_STATUSES, columnsFor, columnLabel, tc, type CaseColumn,
 } from '@/lib/opsConfig';
 import OpsGate from '@/components/operations/OpsGate';
 import CaseEditor from '@/components/operations/CaseEditor';
@@ -132,10 +132,10 @@ function Cases({ isAdmin }: { isAdmin: boolean }) {
   const offset = (safePage - 1) * pageSize;
 
   const sum = useMemo(() => {
-    const completed = visible.filter((r) => r.status === 'completed').length;
-    const cancelled = visible.filter((r) => CLOSED_NOT_DONE.includes(r.status)).length;
-    const live = visible.length - cancelled;
-    const done = visible.filter((r) => r.status === 'completed');
+    // Approved / completed / rejected / cancelled all count as done.
+    const done = visible.filter((r) => DONE_STATUSES.includes(r.status));
+    const completed = done.length;
+    const live = visible.length;
     const mmd = (list: OpsCase[]) => list.reduce((s, r) => s + (r.amount || 0), 0);
     const govt = (list: OpsCase[]) => list.reduce((s, r) => s + (r.extraAmount || 0), 0);
     return {

@@ -20,6 +20,18 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const router = useRouter();
   const [drawerOpen, setDrawerOpen] = useState(false);
 
+  // Desktop sidebar collapsed to icons only (wider page body). Remembered per browser.
+  const [collapsed, setCollapsed] = useState(false);
+  useEffect(() => {
+    try { setCollapsed(localStorage.getItem('crm-sidebar-collapsed') === '1'); } catch { /* ignore */ }
+  }, []);
+  const toggleSidebar = () => {
+    setCollapsed((c) => {
+      try { localStorage.setItem('crm-sidebar-collapsed', c ? '0' : '1'); } catch { /* ignore */ }
+      return !c;
+    });
+  };
+
   // Auth gate: the dashboard is client-rendered, so guard it here. Until we've
   // confirmed a saved login (localStorage 'crm-auth'), show a spinner. If none
   // is found, send the user to /login — so opening the app cold lands on the
@@ -52,10 +64,10 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       <AddBlogProvider>
         <EditBlogProvider>
           <div className="h-full flex bg-slate-50/80">
-            <Sidebar />
+            <Sidebar collapsed={collapsed} onToggle={toggleSidebar} />
             <MobileDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} />
 
-            <div className="flex-1 min-w-0 flex flex-col lg:ml-64 min-h-screen">
+            <div className={`flex-1 min-w-0 flex flex-col min-h-screen transition-[margin] duration-200 ${collapsed ? 'lg:ml-20' : 'lg:ml-64'}`}>
               <Header onMenuToggle={() => setDrawerOpen(true)} />
               <main className="flex-1 p-5 lg:p-6 pb-24 lg:pb-8 animate-fade-in overflow-x-hidden">
                 {children}

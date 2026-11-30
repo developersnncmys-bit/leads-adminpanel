@@ -15,8 +15,8 @@ export const CASE_STATUS: { key: CaseStatus; label: string; short: string; cls: 
   { key: 'rejected',    label: 'Rejected',            short: 'Rejected',    cls: 'bg-rose-100 text-rose-800',      dot: '#be123c' },
 ];
 
-// Closed without being done — not counted in the completion %.
-export const CLOSED_NOT_DONE: CaseStatus[] = ['cancelled', 'rejected'];
+// Finished statuses: each stays separate, but all count as done (completion %).
+export const DONE_STATUSES: CaseStatus[] = ['approved', 'completed', 'rejected', 'cancelled'];
 
 export const statusInfo = (s: string) => CASE_STATUS.find((x) => x.key === s) ?? CASE_STATUS[0];
 
@@ -70,7 +70,7 @@ export const SERVICE_FIELDS: Record<string, ServiceFields> = {
   },
   'Tourist Visa': {
     typeLabel: 'Country', types: VISA_COUNTRIES.map((c) => c.toUpperCase()),
-    category: ['ADULT', 'MINOR'], applicationNoLabel: 'Visa application no.',
+    category: ['ADULT', 'MINOR'], portal: true, applicationNoLabel: 'Visa application no.',
   },
   'Senior Citizen Card': {
     typeLabel: 'Type', types: ['NEW', 'RENEWAL', 'DUPLICATE'], portal: true, applicationNoLabel: 'Application no.',
@@ -91,7 +91,7 @@ export const SERVICE_FIELDS: Record<string, ServiceFields> = {
     typeLabel: 'Type', types: ['FRESH', 'URGENT'], portal: true, appointment: true, applicationNoLabel: 'File no. / ARN',
   },
   'Police Verification Certificate (PVC)': {
-    typeLabel: 'Purpose', types: ['EMPLOYMENT', 'TENANT', 'OTHER'], portal: true, applicationNoLabel: 'Application no.',
+    typeLabel: 'Purpose', types: ['EMPLOYMENT', 'TENANT', 'OTHER'], portal: true, appointment: true, applicationNoLabel: 'Application no.',
   },
   'Affidavits / Annexure': {
     typeLabel: 'Affidavit type', types: ['NAME CHANGE', 'ADDRESS PROOF', 'ANNEXURE', 'GAP', 'OTHER'], applicationNoLabel: 'Reference no.',
@@ -146,12 +146,11 @@ const DEFAULT_COLUMNS: CaseColumn[] = [
 export const SERVICE_COLUMNS: Record<string, CaseColumn[]> = {
   'Passport': ['date', 'source', 'city', 'handledBy', 'type', 'scheme', 'category', 'name', 'mobile', 'email', 'status', 'loginId', 'password', 'appointment', 'amount', 'mode'],
   'PAN Card': ['date', 'source', 'city', 'type', 'handledBy', 'name', 'mobile', 'email', 'ack', 'status', 'amount', 'mode'],
-  'Police Verification Certificate (PVC)': ['date', 'source', 'city', 'handledBy', 'type', 'name', 'mobile', 'status', 'loginId', 'password', 'appointment', 'amount', 'mode'],
   'Senior Citizen Card': ['date', 'source', 'city', 'handledBy', 'name', 'mobile', 'email', 'ack', 'status', 'loginId', 'password', 'amount', 'mode'],
   'Affidavits / Annexure': ['date', 'source', 'city', 'type', 'handledBy', 'name', 'mobile', 'status', 'amount', 'mode'],
-  'Tourist Visa': ['date', 'source', 'city', 'type', 'handledBy', 'name', 'mobile', 'email', 'status', 'amount', 'mode'],
+  'Tourist Visa': ['date', 'source', 'city', 'type', 'handledBy', 'name', 'mobile', 'email', 'status', 'loginId', 'password', 'amount', 'mode'],
   'Complaint Copy': ['date', 'source', 'city', 'type', 'handledBy', 'name', 'mobile', 'email', 'status', 'amount', 'mode'],
-  'Insurance': ['date', 'city', 'handledBy', 'type', 'name', 'mobile', 'email', 'amount', 'mode'],
+  'Insurance': ['date', 'city', 'handledBy', 'type', 'name', 'mobile', 'email', 'status', 'amount', 'mode'],
 };
 
 // '' = the "All services" view.

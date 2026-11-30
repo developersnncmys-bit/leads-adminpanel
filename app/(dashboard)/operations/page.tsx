@@ -6,7 +6,7 @@
 
 import { Fragment, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { ChevronLeft, ChevronRight, ChevronDown, ChevronUp, Loader2, Briefcase, ClipboardList, ArrowRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ChevronDown, ChevronUp, Loader2, Briefcase, ArrowRight } from 'lucide-react';
 import * as api from '@/lib/api';
 import type { CaseStats, ServiceStats } from '@/lib/types';
 import { CASE_STATUS, SERVICE_TAB, serviceFields, rupees, thisMonth, monthLabel, pctTone } from '@/lib/opsConfig';
@@ -23,7 +23,14 @@ const shiftMonth = (m: string, by: number) => {
 };
 
 function Overview() {
-  const [month, setMonth] = useState(thisMonth());
+  // Period: one month, one year, or all time.
+  const [mode, setMode] = useState<'month' | 'year' | 'all'>('month');
+  const [monthSel, setMonthSel] = useState(thisMonth());
+  const [yearSel, setYearSel] = useState(Number(thisMonth().slice(0, 4)));
+  const period = mode === 'month' ? monthSel : mode === 'year' ? String(yearSel) : 'all';
+  const periodLabel = mode === 'month' ? monthLabel(monthSel) : mode === 'year' ? String(yearSel) : 'All time';
+  // Sales page only filters by month: other periods open it for all months.
+  const month = mode === 'month' ? monthSel : '';
   const [stats, setStats] = useState<CaseStats | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -34,14 +41,15 @@ function Overview() {
   useEffect(() => {
     setLoading(true);
     setError('');
-    api.getCaseStats(month)
+    api.getCaseStats(period)
       .then(setStats)
       .catch((e) => setError(e instanceof Error ? e.message : 'Could not load'))
       .finally(() => setLoading(false));
-  }, [month]);
+  }, [period]);
 
   const s = stats?.summary;
-  const isCurrent = month === thisMonth();
+  const isCurrent = mode === 'month' ? monthSel === thisMonth() : yearSel === Number(thisMonth().slice(0, 4));
+  const step = (by: number) => (mode === 'month' ? setMonthSel(shiftMonth(monthSel, by)) : setYearSel(yearSel + by));
 
   return (
     <div className="space-y-6">
@@ -53,18 +61,28 @@ function Overview() {
           </div>
           <div>
             <h1 className="text-xl font-bold text-gray-900">Sales Overview</h1>
-            <p className="text-sm text-gray-400">Work after conversion — completion, amount and workload by month</p>
+            <p className="text-sm text-gray-400">Work after conversion — completion, amount and workload by month, year or all time</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <div className="flex items-center bg-white border border-gray-200 rounded-xl">
-            <button onClick={() => setMonth(shiftMonth(month, -1))} className="p-2.5 hover:bg-gray-50 rounded-l-xl" title="Previous month"><ChevronLeft className="w-4 h-4" /></button>
-            <span className="px-3 text-sm font-semibold text-gray-800 min-w-[130px] text-center">{monthLabel(month)}</span>
-            <button onClick={() => setMonth(shiftMonth(month, 1))} disabled={isCurrent} className="p-2.5 hover:bg-gray-50 rounded-r-xl disabled:opacity-30" title="Next month"><ChevronRight className="w-4 h-4" /></button>
+          <div className="flex items-center bg-white border border-gray-200 rounded-xl p-1">
+            {(['month', 'year', 'all'] as const).map((m) => (
+              <button
+                key={m}
+                onClick={() => setMode(m)}
+                className={`px-3 py-1.5 text-sm font-semibold rounded-lg ${mode === m ? 'bg-blue-600 text-white' : 'text-gray-600 hover:bg-gray-50'}`}
+              >
+                {m === 'month' ? 'Month' : m === 'year' ? 'Year' : 'All time'}
+              </button>
+            ))}
           </div>
-          <Link href={`/operations/cases?month=${month}`} className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-4 py-2.5 rounded-xl shadow-sm shadow-blue-200">
-            <ClipboardList className="w-4 h-4" /> Open sales
-          </Link>
+          {mode !== 'all' && (
+            <div className="flex items-center bg-white border border-gray-200 rounded-xl">
+              <button onClick={() => step(-1)} className="p-2.5 hover:bg-gray-50 rounded-l-xl" title={`Previous ${mode}`}><ChevronLeft className="w-4 h-4" /></button>
+              <span className="px-3 text-sm font-semibold text-gray-800 min-w-[130px] text-center">{periodLabel}</span>
+              <button onClick={() => step(1)} disabled={isCurrent} className="p-2.5 hover:bg-gray-50 rounded-r-xl disabled:opacity-30" title={`Next ${mode}`}><ChevronRight className="w-4 h-4" /></button>
+            </div>
+          )}
         </div>
       </div>
 
@@ -77,9 +95,9 @@ function Overview() {
           <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
             <div className="flex flex-wrap items-end justify-between gap-3 mb-3">
               <div>
-                <p className="text-[11px] font-bold uppercase tracking-widest text-gray-400">Completion · {monthLabel(month)}</p>
+                <p className="text-[11px] font-bold uppercase tracking-widest text-gray-400">Completion · {periodLabel}</p>
                 <p className="text-sm text-gray-500 mt-0.5">
-                  {s.completed} of {s.total - s.cancelled - (s.rejected || 0)} active cases completed{s.cancelled ? ` · ${s.cancelled} cancelled` : ''}{s.rejected ? ` · ${s.rejected} rejected` : ''}{s.cancelled || s.rejected ? ' (not counted)' : ''}
+                  {s.completed} of {s.total} cases done (approved, completed, rejected or cancelled)
                 </p>
               </div>
               <p className={`text-5xl font-extrabold tabular-nums ${s.total ? pctTone(s.completionPct).text : 'text-gray-300'}`}>
@@ -104,11 +122,11 @@ function Overview() {
 
           {/* KPI cards */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-            <Kpi label="Cases this month" value={String(s.total)} sub={`${s.open} still open`} from="from-blue-500" to="to-blue-600" />
+            <Kpi label={mode === 'month' ? 'Cases this month' : mode === 'year' ? `Cases in ${yearSel}` : 'All cases'} value={String(s.total)} sub={`${s.open} still open`} from="from-blue-500" to="to-blue-600" />
             <Kpi
               label="Completed"
               value={String(s.completed)}
-              sub={`${s.completionPct}% of active cases`}
+              sub={`${s.completionPct}% of cases · approved, completed, rejected, cancelled`}
               from="from-emerald-500" to="to-emerald-600"
             />
             <Kpi
@@ -130,7 +148,7 @@ function Overview() {
                 <p className="text-xs text-gray-400">Click a service to see its type, application type and category</p>
               </div>
               {!stats.byService.length ? (
-                <p className="px-5 py-10 text-sm text-gray-400 text-center">No cases in {monthLabel(month)}.</p>
+                <p className="px-5 py-10 text-sm text-gray-400 text-center">No cases in {periodLabel}.</p>
               ) : (
                 <table className="w-full text-sm">
                   <thead>
@@ -274,7 +292,7 @@ function Overview() {
           <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
             <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
               <div>
-                <p className="text-sm font-bold text-gray-900">Last 6 months</p>
+                <p className="text-sm font-bold text-gray-900">{mode === 'month' ? 'Last 6 months' : mode === 'year' ? `Month by month · ${yearSel}` : 'Last 12 months'}</p>
                 <p className="text-xs text-gray-400">Cases started each month (hover for completion and amount)</p>
               </div>
             </div>
@@ -285,7 +303,7 @@ function Overview() {
                 tip: `${monthLabel(t.month)}: ${t.total} cases · ${t.completionPct}% done · ${rupees(t.amount)}`,
               }))}
             />
-            <div className="grid grid-cols-6 gap-1 mt-3">
+            <div className="grid gap-1 mt-3" style={{ gridTemplateColumns: `repeat(${stats.trend.length}, minmax(0, 1fr))` }}>
               {stats.trend.map((t) => (
                 <div key={t.month} className="text-center">
                   <p className={`text-xs font-bold tabular-nums ${t.total ? pctTone(t.completionPct).text : 'text-gray-300'}`}>{t.total ? `${t.completionPct}%` : '—'}</p>
