@@ -145,7 +145,7 @@ export default function CaseEditor({
               <datalist id="case-types">{fields.types.map((t) => <option key={t} value={t} />)}</datalist>
             </Field>
             {fields.scheme && (
-              <Field label="Scheme">
+              <Field label="Application type">
                 <select className={input} value={form.scheme} onChange={(e) => set('scheme', e.target.value)}>
                   <option value="">—</option>
                   {fields.scheme.map((s) => <option key={s} value={s}>{s}</option>)}

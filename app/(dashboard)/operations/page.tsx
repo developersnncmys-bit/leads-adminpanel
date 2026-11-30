@@ -77,7 +77,7 @@ function Overview() {
               <div>
                 <p className="text-[11px] font-bold uppercase tracking-widest text-gray-400">Completion · {monthLabel(month)}</p>
                 <p className="text-sm text-gray-500 mt-0.5">
-                  {s.completed} of {s.total - s.cancelled} active cases completed{s.cancelled ? ` · ${s.cancelled} cancelled (not counted)` : ''}
+                  {s.completed} of {s.total - s.cancelled - (s.rejected || 0)} active cases completed{s.cancelled ? ` · ${s.cancelled} cancelled` : ''}{s.rejected ? ` · ${s.rejected} rejected` : ''}{s.cancelled || s.rejected ? ' (not counted)' : ''}
                 </p>
               </div>
               <p className={`text-5xl font-extrabold tabular-nums ${s.total ? pctTone(s.completionPct).text : 'text-gray-300'}`}>

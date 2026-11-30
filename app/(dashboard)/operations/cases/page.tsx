@@ -12,7 +12,7 @@ import { Search, Loader2, Download, ArrowLeft, ClipboardList, RefreshCw, Upload,
 import * as api from '@/lib/api';
 import type { OpsCase, CaseStatus } from '@/lib/types';
 import {
-  CASE_STATUS, OPS_SERVICES, SERVICE_TAB, statusInfo, rupees, thisMonth, monthLabel, pctTone, isAutoCompleteCase, columnsFor, columnLabel, tc, type CaseColumn,
+  CASE_STATUS, OPS_SERVICES, SERVICE_TAB, statusInfo, rupees, thisMonth, monthLabel, pctTone, isAutoCompleteCase, CLOSED_NOT_DONE, columnsFor, columnLabel, tc, type CaseColumn,
 } from '@/lib/opsConfig';
 import OpsGate from '@/components/operations/OpsGate';
 import CaseEditor from '@/components/operations/CaseEditor';
@@ -133,7 +133,7 @@ function Cases({ isAdmin }: { isAdmin: boolean }) {
 
   const sum = useMemo(() => {
     const completed = visible.filter((r) => r.status === 'completed').length;
-    const cancelled = visible.filter((r) => r.status === 'cancelled').length;
+    const cancelled = visible.filter((r) => CLOSED_NOT_DONE.includes(r.status)).length;
     const live = visible.length - cancelled;
     const done = visible.filter((r) => r.status === 'completed');
     const mmd = (list: OpsCase[]) => list.reduce((s, r) => s + (r.amount || 0), 0);
@@ -327,9 +327,10 @@ function Cases({ isAdmin }: { isAdmin: boolean }) {
                         <td key={c} className={`${td} text-gray-700`}>
                           {tc(r.appType) || '—'}
                           {!tab && <span className="block text-[11px] text-gray-400">{SERVICE_TAB[r.service] ?? r.service}{r.scheme ? ` · ${tc(r.scheme)}` : ''}</span>}
-                          {tab && r.scheme && <span className="block text-[11px] text-gray-400">{tc(r.scheme)}</span>}
+                          {tab && !cols.includes('scheme') && r.scheme && <span className="block text-[11px] text-gray-400">{tc(r.scheme)}</span>}
                         </td>
                       );
+                      case 'scheme': return <td key={c} className={`${td} text-gray-700`}>{tc(r.scheme) || '—'}</td>;
                       case 'category': return <td key={c} className={`${td} text-gray-700`}>{tc(r.category) || '—'}</td>;
                       case 'name': return (
                         <td key={c} className={`${td} font-semibold text-gray-900`}>

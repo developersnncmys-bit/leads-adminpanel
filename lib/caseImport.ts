@@ -17,8 +17,8 @@ export const IMPORT_FIELDS: { key: ImportField; label: string; header: RegExp }[
   { key: 'source',          label: 'Source',            header: /source|lead from|\bvia\b|reference type/i },
   { key: 'city',            label: 'City',              header: /city|place|location|district|branch/i },
   { key: 'handledBy',       label: 'Handled by',        header: /handled|staff|executive|employee|agent|assigned|done by/i },
-  { key: 'appType',         label: 'Type',              header: /^type$|application type|app\.? type|fresh|request type|service type|country|purpose/i },
-  { key: 'scheme',          label: 'Scheme',            header: /scheme|normal|tatkal/i },
+  { key: 'appType',         label: 'Type',              header: /^type$|fresh|request type|service type|country|purpose|applying for/i },
+  { key: 'scheme',          label: 'Application type (Normal / Tatkal)', header: /scheme|normal|tatkal|application type|app\.? type/i },
   { key: 'category',        label: 'Category',          header: /category|adult|minor/i },
   { key: 'name',            label: 'Customer name *',   header: /name|customer|applicant|client/i },
   { key: 'phone',           label: 'Mobile',            header: /phone|mobile|contact|cell|whats/i },
@@ -42,7 +42,7 @@ export function sampleCsv(service: string): string {
   const t = (i: number) => f.types[i % f.types.length] ?? '';
   const pan = service === 'PAN Card';
   const header: Partial<Record<CaseColumn, string>> = {
-    handledBy: 'Handled By', ack: 'Acknowledgement No', appointment: 'Appointment Date', loginId: 'Login ID',
+    handledBy: 'Handled By', scheme: 'Application Type', ack: 'Acknowledgement No', appointment: 'Appointment Date', loginId: 'Login ID',
   };
   const values: Record<CaseColumn, [string, string]> = {
     date: ['21/11/2026', '22/11/2026'],
@@ -50,12 +50,13 @@ export function sampleCsv(service: string): string {
     city: ['BENGALURU', 'MYSURU'],
     handledBy: ['SUNEETHA', 'MURTHY'],
     type: [t(0), t(1)],
+    scheme: ['NORMAL', 'TATKAL'],
     category: ['ADULT', 'MINOR'],
     name: ['MR RAVI KUMAR', 'MS PRIYA S'],
     mobile: ['9876543210', '9123456780'],
     email: ['ravi@example.com', 'priya@example.com'],
     ack: [pan ? '881154233432351' : 'ACK1234567', pan ? '881154235535092' : 'ACK7654321'],
-    status: [pan ? 'COMPLETED' : 'IN DOC VEF', 'COMPLETED'],
+    status: [pan ? 'COMPLETED' : 'IN DOC VEF', pan ? 'COMPLETED' : 'APPROVED'],
     loginId: ['', 'PRIY01011995'],
     password: ['', 'Priya@123'],
     appointment: ['', '28/11/2026'],
@@ -90,7 +91,7 @@ const CONTENT: { key: ImportField; test: (v: string) => boolean }[] = [
   { key: 'appType',        test: (v) => /^(FRESH|RE-?ISSUE|RENEWAL|LOP|LOST|DAMAGED|NEW|CORRECTION|REPRINT|DUPLICATE)\b/i.test(v) },
   { key: 'source',         test: (v) => /^(CALL|REF|REFERENCE|WEBSITE|WALK-?IN|WHATSAPP|GOOGLE|INSTAGRAM|FACEBOOK|ONLINE)$/i.test(v) },
   { key: 'paymentMode',    test: (v) => /^(UPI|CASH|CARD|NEFT|IMPS|BANK|GPAY|PHONEPE|PAYTM|ONLINE|PAID)\b/i.test(v) },
-  { key: 'status',         test: (v) => /^(IN\s|COMPLET|DONE|DELIVER|CANCEL|PENDING|APPLIED|PROCESS|APPT)/i.test(v) },
+  { key: 'status',         test: (v) => /^(IN\s|COMPLET|DONE|DELIVER|CANCEL|PENDING|APPLIED|PROCESS|APPT|APPROV|REJECT)/i.test(v) },
   { key: 'amount',         test: (v) => /^₹?\s?\d{2,6}(\s?\+\s?\d{2,6})*$/.test(v.replace(/,/g, '')) },
   { key: 'name',           test: (v) => /^(MR|MRS|MS|MISS|MASTER|DR|SMT|SRI|SHRI|KUM)\.?\s+[A-Z]/i.test(v) },
   { key: 'portalLoginId',  test: (v) => /^[A-Z]{3,6}\d{6,8}$/i.test(v) },
@@ -183,12 +184,14 @@ export function splitAmount(v: string): { amount: number; extraAmount: number } 
 }
 
 // The sheet's free-text statuses -> case statuses
-// (New, Doc verification, In process, Completed, Cancelled).
+// (New, Doc verification, In process, Approved, Completed, Cancelled, Rejected).
 export function toStatus(v: string): CaseStatus {
   const s = v.trim().toUpperCase();
   if (!s) return 'new';
-  if (/CANCEL|REFUND|DROP|REJECT/.test(s)) return 'cancelled';
+  if (/REJECT/.test(s)) return 'rejected';
+  if (/CANCEL|REFUND|DROP/.test(s)) return 'cancelled';
   if (/COMPLET|DONE|DELIVER|RECEIV|CLOSED|ISSUED/.test(s)) return 'completed';
+  if (/APPROV|GRANT|SANCTION/.test(s)) return 'approved';
   if (/DOC|VERIF|VEF/.test(s)) return 'documents';
   if (/APPT|APPOINT|SLOT|APPLIED|SUBMIT|FILED|UPLOAD|PROCESS|POLICE|PV\b|PRINT|DISPATCH|TRANSIT/.test(s)) return 'processing';
   return 'new';

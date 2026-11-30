@@ -9,9 +9,14 @@ export const CASE_STATUS: { key: CaseStatus; label: string; short: string; cls: 
   { key: 'new',         label: 'New (not started)',   short: 'New',         cls: 'bg-slate-100 text-slate-700',     dot: '#94a3b8' },
   { key: 'documents',   label: 'Document verification', short: 'Doc verification', cls: 'bg-amber-50 text-amber-700', dot: '#f59e0b' },
   { key: 'processing',  label: 'In process (appointment / applied)',          short: 'In process',  cls: 'bg-cyan-50 text-cyan-700',       dot: '#06b6d4' },
+  { key: 'approved',    label: 'Approved',            short: 'Approved',    cls: 'bg-indigo-50 text-indigo-700',   dot: '#6366f1' },
   { key: 'completed',   label: 'Completed',           short: 'Completed',   cls: 'bg-emerald-50 text-emerald-700', dot: '#10b981' },
   { key: 'cancelled',   label: 'Cancelled',           short: 'Cancelled',   cls: 'bg-red-50 text-red-700',         dot: '#ef4444' },
+  { key: 'rejected',    label: 'Rejected',            short: 'Rejected',    cls: 'bg-rose-100 text-rose-800',      dot: '#be123c' },
 ];
+
+// Closed without being done — not counted in the completion %.
+export const CLOSED_NOT_DONE: CaseStatus[] = ['cancelled', 'rejected'];
 
 export const statusInfo = (s: string) => CASE_STATUS.find((x) => x.key === s) ?? CASE_STATUS[0];
 
@@ -40,7 +45,7 @@ export const SERVICE_TAB: Record<string, string> = {
 export interface ServiceFields {
   typeLabel: string;      // what "type" means for this service
   types: string[];        // suggestions (free text is allowed too)
-  scheme?: string[];      // e.g. NORMAL / TATKAL
+  scheme?: string[];      // application type, e.g. NORMAL / TATKAL
   category?: string[];    // e.g. ADULT / MINOR
   portal?: boolean;       // customer has a government-portal login
   appointment?: boolean;  // has an appointment date
@@ -53,7 +58,7 @@ const DEFAULT_FIELDS: ServiceFields = {
 
 export const SERVICE_FIELDS: Record<string, ServiceFields> = {
   'Passport': {
-    typeLabel: 'Application type',
+    typeLabel: 'Type',
     types: ['FRESH', 'RE-ISSUE', 'LOP (LOST)', 'DAMAGED', 'CHANGE OF PARTICULARS'],
     scheme: ['NORMAL', 'TATKAL', 'SPECIAL'],
     category: ['ADULT', 'MINOR'],
@@ -130,7 +135,7 @@ export const isAutoCompleteCase = (c: { leadId?: string; service: string }) =>
 // ---------------------------------------------------------------------------
 
 export type CaseColumn =
-  | 'date' | 'source' | 'city' | 'handledBy' | 'type' | 'category' | 'name' | 'mobile'
+  | 'date' | 'source' | 'city' | 'handledBy' | 'type' | 'scheme' | 'category' | 'name' | 'mobile'
   | 'email' | 'ack' | 'status' | 'loginId' | 'password' | 'appointment' | 'amount' | 'mode';
 
 const DEFAULT_COLUMNS: CaseColumn[] = [
@@ -139,6 +144,7 @@ const DEFAULT_COLUMNS: CaseColumn[] = [
 ];
 
 export const SERVICE_COLUMNS: Record<string, CaseColumn[]> = {
+  'Passport': ['date', 'source', 'city', 'handledBy', 'type', 'scheme', 'category', 'name', 'mobile', 'email', 'status', 'loginId', 'password', 'appointment', 'amount', 'mode'],
   'PAN Card': ['date', 'source', 'city', 'type', 'handledBy', 'name', 'mobile', 'email', 'ack', 'status', 'amount', 'mode'],
   'Police Verification Certificate (PVC)': ['date', 'source', 'city', 'handledBy', 'type', 'name', 'mobile', 'status', 'loginId', 'password', 'appointment', 'amount', 'mode'],
   'Senior Citizen Card': ['date', 'source', 'city', 'handledBy', 'name', 'mobile', 'email', 'ack', 'status', 'loginId', 'password', 'amount', 'mode'],
@@ -156,6 +162,7 @@ export function columnLabel(col: CaseColumn, service: string): string {
     case 'city': return 'City';
     case 'handledBy': return 'Handled by';
     case 'type': return service === 'Tourist Visa' ? 'Country' : 'Type';
+    case 'scheme': return 'Application type';
     case 'category': return 'Category';
     case 'name': return 'Name';
     case 'mobile': return 'Mobile';

@@ -135,7 +135,7 @@ export interface AuthUser {
 // Operations — work on a customer's service after their lead converts
 // ---------------------------------------------------------------------------
 
-export type CaseStatus = 'new' | 'documents' | 'appointment' | 'applied' | 'processing' | 'completed' | 'cancelled';
+export type CaseStatus = 'new' | 'documents' | 'appointment' | 'applied' | 'processing' | 'approved' | 'completed' | 'cancelled' | 'rejected';
 
 export interface OpsCase {
   id: string;
@@ -174,6 +174,7 @@ export interface CaseSummary {
   total: number;
   completed: number;
   cancelled: number;
+  rejected?: number;
   open: number;
   completionPct: number;
   amount: number;
