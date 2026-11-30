@@ -90,15 +90,11 @@ export default function MobileDrawer({ open, onClose }: { open: boolean; onClose
           <NavLink href="/operations/document-check" label="Document Check" icon={FileSearch} />
 
           {/* Operations: Sales Overview + Sales, admins only */}
-          {canUseOperations(user.role) && (
-            <>
-              <div className="pt-4 pb-1.5 px-3">
-                <p className="text-[10px] font-bold uppercase tracking-widest text-gray-400">Operations</p>
-              </div>
-              <NavLink href="/operations" label="Sales Overview" icon={Briefcase} />
-              <NavLink href="/operations/cases" label="Sales" icon={ClipboardList} />
-            </>
-          )}
+          <div className="pt-4 pb-1.5 px-3">
+            <p className="text-[10px] font-bold uppercase tracking-widest text-gray-400">Operations</p>
+          </div>
+          {canUseOperations(user.role) && <NavLink href="/operations" label="Sales Overview" icon={Briefcase} />}
+          <NavLink href="/operations/cases" label={canUseOperations(user.role) ? 'Sales' : 'My Sales'} icon={ClipboardList} />
 
           <div className="pt-4 pb-1.5 px-3">
             <p className="text-[10px] font-bold uppercase tracking-widest text-gray-400">Admin</p>

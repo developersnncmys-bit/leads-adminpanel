@@ -92,14 +92,13 @@ export default function Sidebar({ collapsed = false, onToggle }: { collapsed?: b
         {/* Document Check (everyone), right below Dead Leads */}
         <NavItem href="/operations/document-check" icon={FileSearch} label="Document Check" active={isActive('/operations/document-check')} collapsed={collapsed} />
 
-        {/* Operations: Sales Overview + Sales, admins only */}
+        {/* Operations: Sales Overview is admin-only; Sales for everyone (team
+            members see only the sales they handle). */}
+        <SectionLabel collapsed={collapsed}>Operations</SectionLabel>
         {canUseOperations(user.role) && (
-          <>
-            <SectionLabel collapsed={collapsed}>Operations</SectionLabel>
-            <NavItem href="/operations" icon={Briefcase} label="Sales Overview" active={isActive('/operations')} collapsed={collapsed} />
-            <NavItem href="/operations/cases" icon={ClipboardList} label="Sales" active={isActive('/operations/cases')} collapsed={collapsed} />
-          </>
+          <NavItem href="/operations" icon={Briefcase} label="Sales Overview" active={isActive('/operations')} collapsed={collapsed} />
         )}
+        <NavItem href="/operations/cases" icon={ClipboardList} label={canUseOperations(user.role) ? 'Sales' : 'My Sales'} active={isActive('/operations/cases')} collapsed={collapsed} />
 
         {user.role === 'admin' && (
           <>

@@ -355,6 +355,14 @@ export async function updateCase(id: string, updates: Partial<OpsCase>): Promise
   return data.data;
 }
 
+export async function addCaseComment(id: string, text: string, author: string): Promise<OpsCase> {
+  const data = await request<{ data: OpsCase }>(`/cases/${id}/comments`, {
+    method: 'POST',
+    body: JSON.stringify({ text, author }),
+  });
+  return data.data;
+}
+
 export async function deleteCase(id: string): Promise<void> {
   await request(`/cases/${id}`, { method: 'DELETE' });
 }

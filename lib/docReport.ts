@@ -27,6 +27,7 @@ export interface ReportInput {
   generatedAt?: Date;
   // The uploaded documents, added as pictures at the end of the report.
   images?: { label: string; fileName: string; url: string }[];
+  applicantName?: string;
 }
 
 // Load a picture (object URL / file URL) as a JPEG data URL, at most 1600px on
@@ -245,7 +246,8 @@ export async function buildReportPdf(r: ReportInput): Promise<{ pdf: JsPDF; file
     pdf.text(`Page ${p} of ${pages}`, W - M, H - 8, { align: 'right' });
   }
 
-  const who = (r.expected.name || 'report').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  // File named after the applicant: the lead / typed name, else the name read from the documents.
+  const who = (r.applicantName || r.expected.name || 'report').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '');
   const date = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-  return { pdf, fileName: `Document-Check_${who}_${date}.pdf` };
+  return { pdf, fileName: `${who}_Document-Check_${date}.pdf` };
 }

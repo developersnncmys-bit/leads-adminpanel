@@ -14,20 +14,27 @@ import type { OpsCase, CaseStatus } from '@/lib/types';
 import {
   CASE_STATUS, OPS_SERVICES, SERVICE_TAB, statusInfo, rupees, thisMonth, monthLabel, pctTone, isAutoCompleteCase, DONE_STATUSES, columnsFor, columnLabel, tc, type CaseColumn,
 } from '@/lib/opsConfig';
-import OpsGate from '@/components/operations/OpsGate';
 import CaseEditor from '@/components/operations/CaseEditor';
 import HandoverModal from '@/components/operations/HandoverModal';
 import ImportCasesModal from '@/components/operations/ImportCasesModal';
 
+// Admins see every sale and can edit, import, export and hand over.
+// Team members see only the sales they handle (their own converted leads),
+// view-only: no edit, import, export, hand-over or amount totals.
 export default function CasesPage() {
+  const [me, setMe] = useState<{ role: string; name: string } | null>(null);
+  useEffect(() => {
+    try {
+      const a = JSON.parse(localStorage.getItem('crm-auth') || '{}');
+      setMe({ role: a?.userId ? a.role || 'employee' : '', name: a?.name || '' });
+    } catch { setMe({ role: '', name: '' }); }
+  }, []);
+  if (!me) return <div className="flex justify-center py-20"><Loader2 className="w-6 h-6 text-blue-600 animate-spin" /></div>;
+  if (!me.role) return <p className="text-sm text-gray-500 text-center py-20">Please log in.</p>;
   return (
-    <OpsGate>
-      {(role) => (
-        <Suspense fallback={null}>
-          <Cases isAdmin={role === 'admin'} />
-        </Suspense>
-      )}
-    </OpsGate>
+    <Suspense fallback={null}>
+      <Cases isAdmin={me.role === 'admin'} me={me.name} />
+    </Suspense>
   );
 }
 
@@ -42,14 +49,15 @@ const fmtYmd = (ymd: string) => {
   return `${d}/${m}/${y}`;
 };
 
-function Cases({ isAdmin }: { isAdmin: boolean }) {
+function Cases({ isAdmin, me }: { isAdmin: boolean; me: string }) {
   const sp = useSearchParams();
   // ?q= (from a lead page) searches every month for that customer.
   const initialQ = sp.get('q') ?? '';
   const [month, setMonth] = useState(sp.get('month') ?? (initialQ ? '' : thisMonth()));
   const [tab, setTab] = useState(sp.get('service') ?? '');
   const [status, setStatus] = useState(sp.get('status') ?? '');
-  const [handledBy, setHandledBy] = useState(sp.get('handledBy') ?? '');
+  // Team members: always only their own sales.
+  const [handledBy, setHandledBy] = useState(isAdmin ? sp.get('handledBy') ?? '' : me);
   const [q, setQ] = useState(initialQ);
   const [search, setSearch] = useState(initialQ);
   const [rows, setRows] = useState<OpsCase[]>([]);
@@ -64,7 +72,7 @@ function Cases({ isAdmin }: { isAdmin: boolean }) {
   const loadPending = useCallback(() => {
     api.listPendingLeads().then((r) => setPending(r.total)).catch(() => setPending(0));
   }, []);
-  useEffect(() => { loadPending(); }, [loadPending]);
+  useEffect(() => { if (isAdmin) loadPending(); }, [loadPending, isAdmin]);
 
   // Debounce the search box.
   useEffect(() => { const t = setTimeout(() => setSearch(q.trim()), 300); return () => clearTimeout(t); }, [q]);
@@ -185,18 +193,22 @@ function Cases({ isAdmin }: { isAdmin: boolean }) {
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <Link href="/operations" className="p-2 rounded-xl border border-gray-200 hover:bg-white" title="Sales overview">
-            <ArrowLeft className="w-4 h-4 text-gray-600" />
-          </Link>
+          {isAdmin && (
+            <Link href="/operations" className="p-2 rounded-xl border border-gray-200 hover:bg-white" title="Sales overview">
+              <ArrowLeft className="w-4 h-4 text-gray-600" />
+            </Link>
+          )}
           <div className="w-11 h-11 bg-gradient-to-br from-teal-500 to-teal-600 rounded-2xl flex items-center justify-center shadow-sm shadow-teal-200">
             <ClipboardList className="w-5 h-5 text-white" />
           </div>
           <div>
-            <h1 className="text-xl font-bold text-gray-900">Sales</h1>
-            <p className="text-sm text-gray-400">Converted leads land here automatically — track each one to completion</p>
+            <h1 className="text-xl font-bold text-gray-900">{isAdmin ? 'Sales' : 'My Sales'}</h1>
+            <p className="text-sm text-gray-400">
+              {isAdmin ? 'Converted leads land here automatically — track each one to completion' : `Your converted leads${me ? ` (handled by ${me})` : ''} — track each one to completion`}
+            </p>
           </div>
         </div>
-        <div className="flex items-center gap-2">
+        {isAdmin && <div className="flex items-center gap-2">
           <button onClick={exportCsv} disabled={!visible.length} className="flex items-center gap-1.5 text-sm font-semibold text-gray-700 px-3 py-2.5 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 disabled:opacity-50">
             <Download className="w-4 h-4" /> <span className="hidden sm:inline">Export CSV</span>
           </button>
@@ -207,11 +219,11 @@ function Cases({ isAdmin }: { isAdmin: boolean }) {
             <UserCheck className="w-4 h-4" /> Hand over lead
             {pending > 0 && <span className="bg-white/25 text-[11px] px-1.5 rounded-full">{pending}</span>}
           </button>
-        </div>
+        </div>}
       </div>
 
       {/* How cases arrive */}
-      {pending > 0 ? (
+      {isAdmin && pending > 0 ? (
         <button onClick={() => setShowHandover(true)} className="w-full flex items-center gap-3 text-left bg-amber-50 border border-amber-100 rounded-2xl px-4 py-3 hover:bg-amber-100/60">
           <UserCheck className="w-5 h-5 text-amber-600 flex-shrink-0" />
           <span className="flex-1 text-sm text-amber-800">
@@ -234,10 +246,12 @@ function Cases({ isAdmin }: { isAdmin: boolean }) {
           <option value="open">Open (any month)</option>
           {CASE_STATUS.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
         </select>
-        <select className={ctl} value={handledBy} onChange={(e) => setHandledBy(e.target.value)}>
-          <option value="">Whole team</option>
-          {teamOptions.map((t) => <option key={t} value={t}>{t}</option>)}
-        </select>
+        {isAdmin && (
+          <select className={ctl} value={handledBy} onChange={(e) => setHandledBy(e.target.value)}>
+            <option value="">Whole team</option>
+            {teamOptions.map((t) => <option key={t} value={t}>{t}</option>)}
+          </select>
+        )}
         <div className="relative flex-1 min-w-[200px]">
           <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
           <input className={`${ctl} w-full pl-9`} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Name, phone, email, application no…" />
@@ -266,7 +280,7 @@ function Cases({ isAdmin }: { isAdmin: boolean }) {
       </div>
 
       {/* Summary of what's shown */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+      <div className={`grid grid-cols-2 ${isAdmin ? 'sm:grid-cols-4' : 'sm:grid-cols-3'} gap-3`}>
         <Stat label={status === 'open' ? 'Open cases' : month ? `Cases · ${monthLabel(month, false)}` : 'Cases'} value={String(sum.total)} />
         <Stat label="Completed" value={String(sum.completed)} />
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4">
@@ -274,11 +288,11 @@ function Cases({ isAdmin }: { isAdmin: boolean }) {
           <p className={`text-2xl font-extrabold ${pctTone(sum.pct).text}`}>{sum.total ? `${sum.pct}%` : '—'}</p>
           <div className="h-1.5 bg-gray-100 rounded-full mt-1.5 overflow-hidden"><div className={`h-full ${pctTone(sum.pct).bar}`} style={{ width: `${sum.pct}%` }} /></div>
         </div>
-        <Stat
+        {isAdmin && <Stat
           label="Total amount"
           value={rupees(sum.govt + sum.mmd)}
           lines={[`Govt fee ${rupees(sum.govt)}`, `MMD fee ${rupees(sum.mmd)}`]}
-        />
+        />}
       </div>
 
       {/* Table */}
@@ -306,7 +320,7 @@ function Cases({ isAdmin }: { isAdmin: boolean }) {
                       {columnLabel(c, tab)}
                     </th>
                   ))}
-                  <th className="px-2.5 py-3" />
+                  {isAdmin && <th className="px-2.5 py-3" />}
                 </tr>
               </thead>
               <tbody>
@@ -374,11 +388,11 @@ function Cases({ isAdmin }: { isAdmin: boolean }) {
                     <tr key={r.id} className="border-t border-gray-50 hover:bg-blue-50/30">
                       <td className={`${td} text-gray-400 tabular-nums text-center`}>{offset + i + 1}</td>
                       {cols.map(cell)}
-                      <td className={td}>
+                      {isAdmin && <td className={td}>
                         <button onClick={() => setEditing(r)} className="p-1.5 rounded-lg text-gray-400 hover:text-blue-600 hover:bg-blue-50" title="Edit case">
                           <Pencil className="w-4 h-4" />
                         </button>
-                      </td>
+                      </td>}
                     </tr>
                   );
                 })}

@@ -1120,6 +1120,7 @@ async function downloadReport(cmp: Comparison, docs: DocItem[], expected: Expect
     hasLead,
     lead,
     generatedBy,
+    applicantName: expected.name.trim() || docs.map((d) => d.fields?.name?.trim()).find(Boolean) || '',
     // The uploaded documents as pictures (PDFs: the page-1 picture made while reading).
     images: docs
       .map((d, i) => ({ label: cmp.labels[i] ?? `Document ${i + 1}`, fileName: d.file.name, url: d.previewUrl }))

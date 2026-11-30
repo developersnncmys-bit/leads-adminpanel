@@ -164,6 +164,7 @@ export interface OpsCase {
   extraAmount: number;
   paymentMode: string;
   remarks: string;
+  comments?: { text: string; author: string; createdAt: string }[];
   completedAt?: string;
   createdBy?: string;
   createdAt?: string;

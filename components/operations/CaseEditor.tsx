@@ -236,9 +236,7 @@ export default function CaseEditor({
             </Field>
           </Section>
 
-          <Field label="Remarks">
-            <textarea className={input} rows={2} value={form.remarks} onChange={(e) => set('remarks', e.target.value)} />
-          </Field>
+          <CaseComments caseId={initial.id} initial={initial.comments ?? []} oldRemark={initial.remarks} />
 
           {error && <p className="text-sm text-red-600 bg-red-50 rounded-lg px-3 py-2">{error}</p>}
         </div>
@@ -277,6 +275,74 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
       <span className="block text-xs font-semibold text-gray-500 mb-1">{label}</span>
       {children}
     </label>
+  );
+}
+
+// Comments on the case: each with who wrote it and when (newest on top).
+// Added straight away — no need to press "Save changes".
+function CaseComments({ caseId, initial, oldRemark }: {
+  caseId: string; initial: NonNullable<OpsCase['comments']>; oldRemark?: string;
+}) {
+  const [list, setList] = useState(initial);
+  const [text, setText] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const add = async () => {
+    const t = text.trim();
+    if (!t) return;
+    let author = '';
+    try { author = JSON.parse(localStorage.getItem('crm-auth') || '{}')?.name || ''; } catch { /* ignore */ }
+    setBusy(true);
+    setErr('');
+    try {
+      const saved = await api.addCaseComment(caseId, t, author || 'Admin');
+      setList(saved.comments ?? [...list, { text: t, author, createdAt: new Date().toISOString() }]);
+      setText('');
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : 'Could not add the comment');
+    } finally {
+      setBusy(false);
+    }
+  };
+  const when = (iso: string) => new Date(iso).toLocaleString('en-IN', {
+    day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true, timeZone: 'Asia/Kolkata',
+  });
+  const items = [...list].sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+  return (
+    <div>
+      <p className="text-[11px] font-bold uppercase tracking-widest text-gray-400 mb-2 flex items-center gap-1.5">
+        <MessageSquare className="w-3.5 h-3.5" /> Comments{list.length ? ` (${list.length})` : ''}
+      </p>
+      <div className="flex gap-2">
+        <textarea
+          className="flex-1 px-3 py-2 text-sm border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-400 resize-y"
+          rows={2}
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) add(); }}
+          placeholder="Write a comment…"
+        />
+        <button onClick={add} disabled={busy || !text.trim()} className="self-end flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white text-sm font-semibold px-3.5 py-2 rounded-xl">
+          {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <MessageSquare className="w-4 h-4" />} Add
+        </button>
+      </div>
+      {err && <p className="text-xs text-red-600 mt-1">{err}</p>}
+      <div className="mt-3 space-y-2">
+        {items.map((c, i) => (
+          <div key={i} className="bg-gray-50 border border-gray-100 rounded-xl px-3 py-2">
+            <p className="text-sm text-gray-800 whitespace-pre-wrap break-words">{c.text}</p>
+            <p className="text-[11px] text-gray-400 mt-1"><b className="text-gray-600">{c.author || 'Unknown'}</b> · {when(c.createdAt)}</p>
+          </div>
+        ))}
+        {oldRemark && (
+          <div className="bg-amber-50/60 border border-amber-100 rounded-xl px-3 py-2">
+            <p className="text-sm text-gray-800 whitespace-pre-wrap break-words">{oldRemark}</p>
+            <p className="text-[11px] text-gray-400 mt-1">Earlier remark</p>
+          </div>
+        )}
+        {!items.length && !oldRemark && <p className="text-xs text-gray-400">No comments yet.</p>}
+      </div>
+    </div>
   );
 }
 
