@@ -150,6 +150,8 @@ export const SERVICE_COLUMNS: Record<string, CaseColumn[]> = {
   'Senior Citizen Card': ['date', 'source', 'city', 'handledBy', 'name', 'mobile', 'email', 'ack', 'status', 'loginId', 'password', 'amount', 'mode'],
   'Affidavits / Annexure': ['date', 'source', 'city', 'type', 'handledBy', 'name', 'mobile', 'status', 'amount', 'mode'],
   'Tourist Visa': ['date', 'source', 'city', 'type', 'handledBy', 'name', 'mobile', 'email', 'status', 'amount', 'mode'],
+  'Complaint Copy': ['date', 'source', 'city', 'type', 'handledBy', 'name', 'mobile', 'email', 'status', 'amount', 'mode'],
+  'Insurance': ['date', 'city', 'handledBy', 'type', 'name', 'mobile', 'email', 'amount', 'mode'],
 };
 
 // '' = the "All services" view.

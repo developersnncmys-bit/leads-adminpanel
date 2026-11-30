@@ -16,6 +16,10 @@ export const SERVICES = [
   'Affidavits / Annexure',
 ];
 
+// Services you can pick when adding a lead by hand — the website services
+// plus Complaint Copy (offline only, not on the website).
+export const ADD_LEAD_SERVICES = [...SERVICES, 'Complaint Copy'];
+
 // The website's 16 visa forms save the country inside the service name, e.g.
 // "Dubai Tourist Visa". Older/imported leads say just "Tourist Visa" and keep
 // the country in `applyingFor`. Used for the Tourist Visa → country filter.

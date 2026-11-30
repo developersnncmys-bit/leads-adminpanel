@@ -186,11 +186,19 @@ export interface CaseSummary {
   byStatus: Record<CaseStatus, number>;
 }
 
+export type TypeStats = CaseSummary & { type: string };
+export type ServiceStats = CaseSummary & {
+  service: string;
+  byType: TypeStats[];
+  byScheme?: TypeStats[];   // application type: Normal / Tatkal
+  byCategory?: TypeStats[]; // Adult / Minor
+};
+
 export interface CaseStats {
   month: string;
   summary: CaseSummary;
-  byService: (CaseSummary & { service: string; byType: (CaseSummary & { type: string })[] })[];
-  byHandler: (CaseSummary & { handledBy: string })[];
+  byService: ServiceStats[];
+  byHandler: (CaseSummary & { handledBy: string; byService?: ServiceStats[] })[];
   trend: { month: string; total: number; completed: number; completionPct: number; amount: number }[];
   backlog: number;
 }

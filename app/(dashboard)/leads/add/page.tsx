@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { UserPlus, CheckCircle } from 'lucide-react';
-import { SERVICES, DISTRICTS, LEAD_SOURCES } from '@/lib/constants';
+import { ADD_LEAD_SERVICES, DISTRICTS, LEAD_SOURCES } from '@/lib/constants';
 import { MOCK_USERS } from '@/lib/mockData';
 import type { User, Lead } from '@/lib/types';
 import { useAddLead } from '@/context/AddLeadContext';
@@ -224,7 +224,7 @@ export default function AddLeadPage() {
             <Field label="Service" required error={errors.service}>
               <select value={form.service} onChange={set('service')} className={inputCls(errors.service)}>
                 <option value="">Select a service</option>
-                {SERVICES.map((s) => <option key={s} value={s}>{s}</option>)}
+                {ADD_LEAD_SERVICES.map((s) => <option key={s} value={s}>{s}</option>)}
               </select>
             </Field>
 

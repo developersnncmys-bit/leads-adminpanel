@@ -49,7 +49,7 @@ function Cases({ isAdmin }: { isAdmin: boolean }) {
   const [month, setMonth] = useState(sp.get('month') ?? (initialQ ? '' : thisMonth()));
   const [tab, setTab] = useState(sp.get('service') ?? '');
   const [status, setStatus] = useState(sp.get('status') ?? '');
-  const [handledBy, setHandledBy] = useState('');
+  const [handledBy, setHandledBy] = useState(sp.get('handledBy') ?? '');
   const [q, setQ] = useState(initialQ);
   const [search, setSearch] = useState(initialQ);
   const [rows, setRows] = useState<OpsCase[]>([]);
@@ -185,14 +185,14 @@ function Cases({ isAdmin }: { isAdmin: boolean }) {
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <Link href="/operations" className="p-2 rounded-xl border border-gray-200 hover:bg-white" title="Operations overview">
+          <Link href="/operations" className="p-2 rounded-xl border border-gray-200 hover:bg-white" title="Sales overview">
             <ArrowLeft className="w-4 h-4 text-gray-600" />
           </Link>
           <div className="w-11 h-11 bg-gradient-to-br from-teal-500 to-teal-600 rounded-2xl flex items-center justify-center shadow-sm shadow-teal-200">
             <ClipboardList className="w-5 h-5 text-white" />
           </div>
           <div>
-            <h1 className="text-xl font-bold text-gray-900">Operations cases</h1>
+            <h1 className="text-xl font-bold text-gray-900">Sales</h1>
             <p className="text-sm text-gray-400">Converted leads land here automatically — track each one to completion</p>
           </div>
         </div>
@@ -268,11 +268,7 @@ function Cases({ isAdmin }: { isAdmin: boolean }) {
       {/* Summary of what's shown */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <Stat label={status === 'open' ? 'Open cases' : month ? `Cases · ${monthLabel(month, false)}` : 'Cases'} value={String(sum.total)} />
-        <Stat
-          label="Completed"
-          value={String(sum.completed)}
-          lines={[`Govt fee ${rupees(sum.doneGovt)}`, `MMD fee ${rupees(sum.doneMmd)}`, `Total ${rupees(sum.doneGovt + sum.doneMmd)}`]}
-        />
+        <Stat label="Completed" value={String(sum.completed)} />
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4">
           <p className="text-[11px] font-bold uppercase tracking-wide text-gray-400">Completion</p>
           <p className={`text-2xl font-extrabold ${pctTone(sum.pct).text}`}>{sum.total ? `${sum.pct}%` : '—'}</p>

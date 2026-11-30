@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import { X, UserPlus, CheckCircle } from 'lucide-react';
 import { useAddLead } from '@/context/AddLeadContext';
 import { useAuthUser } from '@/lib/useAuthUser';
-import { SERVICES, LEAD_SOURCES } from '@/lib/constants';
+import { ADD_LEAD_SERVICES, LEAD_SOURCES } from '@/lib/constants';
 import type { Lead } from '@/lib/types';
 
 
@@ -234,7 +234,7 @@ export default function AddLeadModal() {
                   <Field label="Service" required error={errors.service}>
                     <select value={form.service} onChange={set('service')} className={inputCls(errors.service)}>
                       <option value="">Select a service</option>
-                      {SERVICES.map((s) => <option key={s} value={s}>{s}</option>)}
+                      {ADD_LEAD_SERVICES.map((s) => <option key={s} value={s}>{s}</option>)}
                     </select>
                   </Field>
                   <Field label="Lead Source">

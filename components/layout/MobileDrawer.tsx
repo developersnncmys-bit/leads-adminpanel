@@ -86,18 +86,19 @@ export default function MobileDrawer({ open, onClose }: { open: boolean; onClose
             <NavLink key={href} href={href} label={label} icon={icon} dot={dot} />
           ))}
 
-          {/* Operations (admins only), below the leads pipeline */}
-          {/* Operations: Overview + Cases are admin-only; Document Check is for everyone */}
-          <div className="pt-4 pb-1.5 px-3">
-            <p className="text-[10px] font-bold uppercase tracking-widest text-gray-400">Operations</p>
-          </div>
+          {/* Document Check (everyone), right below Dead Leads */}
+          <NavLink href="/operations/document-check" label="Document Check" icon={FileSearch} />
+
+          {/* Operations: Sales Overview + Sales, admins only */}
           {canUseOperations(user.role) && (
             <>
-              <NavLink href="/operations" label="Overview" icon={Briefcase} />
-              <NavLink href="/operations/cases" label="Cases" icon={ClipboardList} />
+              <div className="pt-4 pb-1.5 px-3">
+                <p className="text-[10px] font-bold uppercase tracking-widest text-gray-400">Operations</p>
+              </div>
+              <NavLink href="/operations" label="Sales Overview" icon={Briefcase} />
+              <NavLink href="/operations/cases" label="Sales" icon={ClipboardList} />
             </>
           )}
-          <NavLink href="/operations/document-check" label="Document Check" icon={FileSearch} />
 
           <div className="pt-4 pb-1.5 px-3">
             <p className="text-[10px] font-bold uppercase tracking-widest text-gray-400">Admin</p>
