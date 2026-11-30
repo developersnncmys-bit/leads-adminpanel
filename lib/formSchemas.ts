@@ -785,3 +785,50 @@ export function resolveField(lead: Lead, field: FieldDef | null): string {
   if (/^\d{4}-\d{2}-\d{2}/.test(str)) return formatDate(str);
   return str;
 }
+
+/* ── Editing a lead's fields (lead detail page → Edit) ───────── */
+
+// Top-level lead fields the backend lets the panel change (PATCH /leads/:id).
+const EDITABLE_LEAD_KEYS = new Set([
+  'service', 'name', 'mobileNumber', 'email', 'address', 'district', 'state', 'pinCode', 'source', 'amount',
+  'applyingFor', 'gender', 'dateOfBirth', 'placeOfBirth', 'educationQualification', 'employmentType', 'nearbyPoliceStation',
+]);
+// Set by the system / payment gateway / assignment — shown, never edited here.
+const LOCKED_KEYS = new Set(['date', 'time', 'orderId', 'paytmTxnId', 'paymentStatus', 'assignedTo', 'status']);
+
+export function isEditableField(field: FieldDef | null): boolean {
+  if (!field || !field.key || LOCKED_KEYS.has(field.key)) return false;
+  return field.source === 'formData' || EDITABLE_LEAD_KEYS.has(field.key);
+}
+
+// The stored value (not formatted) for the edit box.
+export function rawFieldValue(lead: Lead, field: FieldDef): string {
+  const leadObj = lead as unknown as Record<string, unknown>;
+  const formData = lead.formData as Record<string, unknown> | undefined;
+  let raw: unknown = field.source === 'formData' ? lookupFormData(formData, field.key) : leadObj[field.key];
+  if (isEmpty(raw)) raw = field.source === 'formData' ? leadObj[field.key] : lookupFormData(formData, field.key);
+  return isEmpty(raw) ? '' : String(raw);
+}
+
+// Turn edited values into a PATCH body. Form fields are written back under the
+// key the lead already uses (legacy names included), so nothing is duplicated.
+export function buildLeadUpdates(lead: Lead, edits: Record<string, string>, fields: FieldDef[]): Partial<Lead> {
+  const updates: Record<string, unknown> = {};
+  const formData = { ...((lead.formData as Record<string, unknown>) || {}) };
+  let formChanged = false;
+  for (const f of fields) {
+    if (!(f.key in edits)) continue;
+    const v = edits[f.key].trim();
+    if (v === rawFieldValue(lead, f)) continue;
+    if (f.source === 'formData' || !EDITABLE_LEAD_KEYS.has(f.key)) {
+      const existing = [f.key, ...(LEGACY_FIELD_ALIASES[f.key] || [])].find((k) => k in formData)
+        ?? Object.keys(formData).find((k) => normKey(k) === normKey(f.key))
+        ?? f.key;
+      formData[existing] = v;
+      formChanged = true;
+    }
+    if (EDITABLE_LEAD_KEYS.has(f.key)) updates[f.key] = f.key === 'amount' ? Number(v) || 0 : v;
+  }
+  if (formChanged) updates.formData = formData;
+  return updates as Partial<Lead>;
+}

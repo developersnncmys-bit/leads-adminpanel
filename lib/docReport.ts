@@ -25,6 +25,31 @@ export interface ReportInput {
   lead: { service?: string; orderId?: string } | null;
   generatedBy?: string;
   generatedAt?: Date;
+  // The uploaded documents, added as pictures at the end of the report.
+  images?: { label: string; fileName: string; url: string }[];
+}
+
+// Load a picture (object URL / file URL) as a JPEG data URL, at most 1600px on
+// the long side so the PDF stays a sensible size.
+async function toJpeg(url: string): Promise<{ data: string; w: number; h: number } | null> {
+  try {
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    const scale = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+    const w = Math.max(1, Math.round(img.naturalWidth * scale));
+    const h = Math.max(1, Math.round(img.naturalHeight * scale));
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    const ctx = c.getContext('2d');
+    if (!ctx) return null;
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, w, h);
+    ctx.drawImage(img, 0, 0, w, h);
+    return { data: c.toDataURL('image/jpeg', 0.8), w, h };
+  } catch {
+    return null;
+  }
 }
 
 const STATUS: Record<MatchStatus | 'reference', { label: string; rgb: [number, number, number] }> = {
@@ -78,14 +103,27 @@ export async function buildReportPdf(r: ReportInput): Promise<{ pdf: JsPDF; file
   if (r.lead?.service) info.push(['Service', r.lead.service]);
   if (r.lead?.orderId) info.push(['Order ID', r.lead.orderId]);
   if (!info.length) info.push(['', 'No lead selected - documents were compared with each other.']);
+  if (r.generatedBy) info.push(['Checked by', r.generatedBy]);
+  info.push(['Checked on', now.toLocaleString('en-IN')]);
   info.forEach(([k, v], i) => {
     const x = M + (i % 2) * ((W - 2 * M) / 2);
     if (i && i % 2 === 0) y += 5.5;
     pdf.setTextColor(107, 114, 128);
     if (k) pdf.text(`${k}:`, x, y);
     pdf.setTextColor(17, 24, 39);
-    pdf.text(ascii(v), x + (k ? 20 : 0), y);
+    pdf.text(ascii(v), x + (k ? 24 : 0), y);
   });
+
+  // What was checked
+  y += 7;
+  pdf.setFontSize(8.5);
+  pdf.setTextColor(107, 114, 128);
+  const checked = pdf.splitTextToSize(ascii(
+    `Checked: ${r.rows.map((row) => row.label).join(', ')}  |  Documents (${r.labels.length}): ${r.labels.join(', ')}`,
+  ), W - 2 * M);
+  pdf.text(checked, M, y);
+  y += (checked.length - 1) * 4;
+  pdf.setFontSize(9.5);
 
   // Overall score card
   y += 10;
@@ -170,6 +208,31 @@ export async function buildReportPdf(r: ReportInput): Promise<{ pdf: JsPDF; file
       if (s && s !== 'missing') h.cell.styles.textColor = STATUS[s].rgb;
     },
   });
+
+  // The uploaded documents, one per page, fitted to the page.
+  for (const im of r.images ?? []) {
+    const pic = await toJpeg(im.url);
+    if (!pic) continue;
+    pdf.addPage('a4', pic.w > pic.h ? 'landscape' : 'portrait');
+    const PW = pdf.internal.pageSize.getWidth();
+    const PH = pdf.internal.pageSize.getHeight();
+    pdf.setFont('helvetica', 'bold');
+    pdf.setFontSize(11);
+    pdf.setTextColor(17, 24, 39);
+    pdf.text(ascii(im.label), M, 14);
+    pdf.setFont('helvetica', 'normal');
+    pdf.setFontSize(8.5);
+    pdf.setTextColor(107, 114, 128);
+    pdf.text(ascii(im.fileName), M, 19);
+    const maxW = PW - 2 * M;
+    const maxH = PH - 24 - 16;
+    const s = Math.min(maxW / pic.w, maxH / pic.h);
+    const w = pic.w * s;
+    const h = pic.h * s;
+    pdf.addImage(pic.data, 'JPEG', M + (maxW - w) / 2, 24, w, h);
+    pdf.setDrawColor(229, 231, 235);
+    pdf.rect(M + (maxW - w) / 2, 24, w, h);
+  }
 
   // Footer on every page
   const pages = pdf.getNumberOfPages();

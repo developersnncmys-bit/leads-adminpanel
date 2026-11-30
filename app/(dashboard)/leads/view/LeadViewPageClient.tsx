@@ -5,7 +5,7 @@ import { notFound, useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import {
   ArrowLeft, Phone, Mail, MessageSquare, Send, X, Calendar,
-  Trash2, Clock, Plus, User, IndianRupee, CheckCircle2,
+  Trash2, Clock, Plus, User, IndianRupee, CheckCircle2, Pencil, Save,
 } from 'lucide-react';
 import { MOCK_USERS } from '@/lib/mockData';
 import { STATUS_CONFIG } from '@/lib/constants';
@@ -13,7 +13,7 @@ import { LeadStatus, Lead } from '@/lib/types';
 import { useAddLead } from '@/context/AddLeadContext';
 import { useAuthUser } from '@/lib/useAuthUser';
 import * as api from '@/lib/api';
-import { getSchema, resolveField, MANUAL_SCHEMA } from '@/lib/formSchemas';
+import { getSchema, resolveField, MANUAL_SCHEMA, isEditableField, rawFieldValue, buildLeadUpdates, type FieldDef } from '@/lib/formSchemas';
 import { formatDate } from '@/lib/format';
 import LeadCaseBanner from '@/components/operations/LeadCaseBanner';
 
@@ -41,6 +41,20 @@ function ReadOnlyField({ label, value }: { label: string; value: string }) {
       >
         {value}
       </div>
+    </div>
+  );
+}
+
+function EditField({ label, value, onChange, multiline, numeric }: {
+  label: string; value: string; onChange: (v: string) => void; multiline?: boolean; numeric?: boolean;
+}) {
+  const cls = 'w-full px-3 py-2.5 text-sm text-gray-900 bg-white border border-blue-200 rounded-xl min-h-[42px] focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-400';
+  return (
+    <div>
+      <label className="block text-xs font-medium text-blue-600 mb-1.5">{label}</label>
+      {multiline
+        ? <textarea className={`${cls} resize-y`} rows={2} value={value} onChange={(e) => onChange(e.target.value)} />
+        : <input className={cls} value={value} inputMode={numeric ? 'decimal' : undefined} onChange={(e) => onChange(e.target.value)} />}
     </div>
   );
 }
@@ -330,6 +344,45 @@ function WebsiteLeadView({ leadId }: { leadId: string }) {
     }
   }, []);
 
+  // ── Edit the lead's details ─────────────────────────────────────
+  const schemaFields = schema.flat().filter(Boolean) as FieldDef[];
+  const [editing, setEditing] = useState(false);
+  const [edits, setEdits] = useState<Record<string, string>>({});
+  const [saving, setSaving] = useState(false);
+  const [editError, setEditError] = useState('');
+  const [savedMsg, setSavedMsg] = useState('');
+
+  const startEdit = () => {
+    const init: Record<string, string> = {};
+    for (const f of schemaFields) if (isEditableField(f)) init[f.key] = rawFieldValue(lead, f);
+    setEdits(init);
+    setEditError('');
+    setSavedMsg('');
+    setEditing(true);
+  };
+  const cancelEdit = () => { setEditing(false); setEditError(''); };
+  const saveEdit = async () => {
+    const editable = schemaFields.filter(isEditableField);
+    const updates = buildLeadUpdates(lead, edits, editable);
+    const changed = editable.filter((f) => f.key in edits && edits[f.key].trim() !== rawFieldValue(lead, f)).map((f) => f.label);
+    if (!changed.length) { setEditing(false); return; }
+    if ('name' in updates && !String(updates.name || '').trim()) { setEditError('Name cannot be empty.'); return; }
+    setSaving(true);
+    setEditError('');
+    try {
+      const saved = await api.updateLead(lead.id, updates);
+      setFullLead((prev) => ({ ...(prev ?? lead), ...saved, notes: saved.notes ?? prev?.notes ?? lead.notes, formData: saved.formData ?? updates.formData ?? lead.formData }));
+      // Keep a record of who changed what in the comments.
+      addComment(`Details edited: ${[...new Set(changed)].join(', ')}`);
+      setEditing(false);
+      setSavedMsg('Saved');
+    } catch (err) {
+      setEditError(err instanceof Error ? err.message : 'Could not save. Please try again.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const addComment = (text: string) => {
     // Author = whoever is currently logged in (admin or employee). A comment
     // should always be stamped with the user who actually wrote it, not the
@@ -557,21 +610,54 @@ function WebsiteLeadView({ leadId }: { leadId: string }) {
 
         {/* Form fields */}
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-          <div className="px-6 py-4 border-b border-gray-50">
-            <h2 className="text-sm font-semibold text-gray-900">Lead Information</h2>
-            <p className="text-xs text-gray-400 mt-0.5">Details submitted with this lead</p>
+          <div className="px-6 py-4 border-b border-gray-50 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-sm font-semibold text-gray-900">Lead Information</h2>
+              <p className="text-xs text-gray-400 mt-0.5">
+                {editing ? 'Change the details, then Save. Date, order, payment and assigned user stay as they are.' : 'Details submitted with this lead'}
+              </p>
+            </div>
+            {editing ? (
+              <div className="flex items-center gap-2">
+                <button onClick={cancelEdit} disabled={saving} className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-gray-200 text-sm font-semibold text-gray-600 hover:bg-gray-50 disabled:opacity-50">
+                  <X className="w-3.5 h-3.5" /> Cancel
+                </button>
+                <button onClick={saveEdit} disabled={saving} className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold shadow-sm disabled:opacity-60">
+                  <Save className="w-3.5 h-3.5" /> {saving ? 'Saving…' : 'Save'}
+                </button>
+              </div>
+            ) : (
+              <div className="flex items-center gap-2">
+                {savedMsg && <span className="text-xs font-semibold text-emerald-600">{savedMsg}</span>}
+                <button onClick={startEdit} className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-gray-200 text-sm font-semibold text-gray-700 hover:bg-gray-50">
+                  <Pencil className="w-3.5 h-3.5" /> Edit
+                </button>
+              </div>
+            )}
           </div>
+          {editError && <p className="mx-6 mt-4 text-sm text-red-600 bg-red-50 rounded-xl px-4 py-2.5">{editError}</p>}
           {/* One continuous grid (not row-by-row) so fields pack tightly and
               single fields like PAN Number / Transaction Id don't leave big
               empty gaps. Empty (null) layout cells are dropped. */}
           <div className="p-6 grid grid-cols-1 sm:grid-cols-3 gap-4">
-            {schema.flat().filter(Boolean).map((fieldDef, i) => (
-              <ReadOnlyField
-                key={i}
-                label={(fieldDef as { label: string }).label}
-                value={resolveField(lead, fieldDef)}
-              />
-            ))}
+            {schemaFields.map((fieldDef, i) =>
+              editing && isEditableField(fieldDef) ? (
+                <EditField
+                  key={i}
+                  label={fieldDef.label}
+                  value={edits[fieldDef.key] ?? ''}
+                  onChange={(v) => setEdits((e) => ({ ...e, [fieldDef.key]: v }))}
+                  multiline={/address/i.test(fieldDef.key)}
+                  numeric={fieldDef.key === 'amount'}
+                />
+              ) : (
+                <ReadOnlyField
+                  key={i}
+                  label={fieldDef.label}
+                  value={resolveField(lead, fieldDef)}
+                />
+              )
+            )}
           </div>
         </div>
 

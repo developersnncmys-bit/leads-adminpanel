@@ -6,7 +6,8 @@
 
 import { Fragment, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { ChevronLeft, ChevronRight, ChevronDown, ChevronUp, Loader2, Briefcase, ArrowRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ChevronDown, ChevronUp, Loader2, Briefcase, ArrowRight, Download } from 'lucide-react';
+import { downloadSalesPdf } from '@/lib/salesReport';
 import * as api from '@/lib/api';
 import type { CaseStats, ServiceStats } from '@/lib/types';
 import { CASE_STATUS, SERVICE_TAB, serviceFields, rupees, thisMonth, monthLabel, pctTone } from '@/lib/opsConfig';
@@ -51,6 +52,22 @@ function Overview() {
   const isCurrent = mode === 'month' ? monthSel === thisMonth() : yearSel === Number(thisMonth().slice(0, 4));
   const step = (by: number) => (mode === 'month' ? setMonthSel(shiftMonth(monthSel, by)) : setYearSel(yearSel + by));
 
+  // PDF of exactly what's selected (month / year / all time).
+  const [exporting, setExporting] = useState(false);
+  const downloadPdf = async () => {
+    if (!stats) return;
+    setExporting(true);
+    try {
+      let by = '';
+      try { by = JSON.parse(localStorage.getItem('crm-auth') || '{}')?.name || ''; } catch { /* ignore */ }
+      await downloadSalesPdf(stats, periodLabel, by);
+    } catch (e) {
+      alert(`Could not make the PDF: ${e instanceof Error ? e.message : e}`);
+    } finally {
+      setExporting(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -83,6 +100,14 @@ function Overview() {
               <button onClick={() => step(1)} disabled={isCurrent} className="p-2.5 hover:bg-gray-50 rounded-r-xl disabled:opacity-30" title={`Next ${mode}`}><ChevronRight className="w-4 h-4" /></button>
             </div>
           )}
+          <button
+            onClick={downloadPdf}
+            disabled={!stats || loading || exporting}
+            className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-4 py-2.5 rounded-xl shadow-sm shadow-blue-200 disabled:opacity-60"
+            title={`Download the ${periodLabel} overview as PDF`}
+          >
+            {exporting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />} PDF
+          </button>
         </div>
       </div>
 
