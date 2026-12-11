@@ -91,13 +91,13 @@ export const SERVICE_FIELDS: Record<string, ServiceFields> = {
     typeLabel: 'Type', types: ['FRESH', 'URGENT'], portal: true, appointment: true, applicationNoLabel: 'File no. / ARN',
   },
   'Police Verification Certificate (PVC)': {
-    typeLabel: 'Purpose', types: ['EMPLOYMENT', 'TENANT', 'OTHER'], portal: true, appointment: true, applicationNoLabel: 'Application no.',
+    typeLabel: 'Purpose', types: ['EMPLOYMENT', 'TENANT', 'OTHER'], portal: true, applicationNoLabel: 'Application no.',
   },
   'Affidavits / Annexure': {
     typeLabel: 'Affidavit type', types: ['NAME CHANGE', 'ADDRESS PROOF', 'ANNEXURE', 'GAP', 'OTHER'], applicationNoLabel: 'Reference no.',
   },
   'Complaint Copy': {
-    typeLabel: 'Complaint type', types: ['LOST DOCUMENT', 'LOST PASSPORT', 'OTHER'], applicationNoLabel: 'Complaint / FIR no.',
+    typeLabel: 'Complaint type', types: ['LOST DOCUMENT', 'LOST PASSPORT', 'OTHER'], portal: true, applicationNoLabel: 'Complaint / FIR no.',
   },
 };
 
@@ -149,7 +149,8 @@ export const SERVICE_COLUMNS: Record<string, CaseColumn[]> = {
   'Senior Citizen Card': ['date', 'source', 'city', 'handledBy', 'name', 'mobile', 'email', 'ack', 'status', 'loginId', 'password', 'amount', 'mode'],
   'Affidavits / Annexure': ['date', 'source', 'city', 'type', 'handledBy', 'name', 'mobile', 'status', 'amount', 'mode'],
   'Tourist Visa': ['date', 'source', 'city', 'type', 'handledBy', 'name', 'mobile', 'email', 'status', 'loginId', 'password', 'amount', 'mode'],
-  'Complaint Copy': ['date', 'source', 'city', 'type', 'handledBy', 'name', 'mobile', 'email', 'status', 'amount', 'mode'],
+  'Complaint Copy': ['date', 'source', 'city', 'type', 'handledBy', 'name', 'mobile', 'email', 'ack', 'status', 'loginId', 'password', 'amount', 'mode'],
+  'Police Verification Certificate (PVC)': ['date', 'source', 'city', 'handledBy', 'type', 'name', 'mobile', 'email', 'ack', 'status', 'loginId', 'password', 'amount', 'mode'],
   'Insurance': ['date', 'city', 'handledBy', 'type', 'name', 'mobile', 'email', 'status', 'amount', 'mode'],
 };
 
